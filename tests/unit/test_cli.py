@@ -49,6 +49,24 @@ class TestCliCreate:
         assert "Specimen Created" in result.stdout
         assert "wemush:" in result.stdout
 
+    def test_create_shows_strain_name(self) -> None:
+        """Human-readable create output names the strain."""
+        result = runner.invoke(
+            app,
+            [
+                "create",
+                "--species",
+                "Pleurotus ostreatus",
+                "--type",
+                "CULTURE",
+                "--strain",
+                "Blue Oyster",
+            ],
+        )
+        assert result.exit_code == 0
+        assert "Strain:" in result.stdout
+        assert "Blue Oyster" in result.stdout
+
     def test_create_json_output(self) -> None:
         """Test create with JSON output."""
         result = runner.invoke(

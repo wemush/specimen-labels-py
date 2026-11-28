@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import warnings
+from dataclasses import replace
 from datetime import UTC, datetime
 from typing import Any
 
@@ -19,6 +20,7 @@ from wols import (
     ContainerFormat,
     ParentRelation,
     SpecimenForm,
+    SpecimenRef,
     SpecimenType,
     Strain,
     WolsParseError,
@@ -218,6 +220,12 @@ class TestSchemaChecker:
     def test_rfc3339(self, value: str, valid: bool) -> None:
         assert is_rfc3339(value) is valid
 
+    def test_open_object_allows_other_members(self) -> None:
+        errors: list[ValidationError] = []
+        spec = {"type": "object", "properties": {"a": {"type": "string"}}}
+        check({"a": "x", "b": 1}, spec, "o", errors)
+        assert errors == []
+
     def test_numbers_and_types(self) -> None:
         errors: list[ValidationError] = []
         spec = {"type": "integer", "minimum": 1, "maximum": 3}
@@ -397,6 +405,20 @@ class TestModel:
         with pytest.raises(WolsParseError):
             parse_specimen(json.dumps({**LABEL, **extra}))
 
+    def test_unknown_members_never_replace_known_ones(self) -> None:
+        specimen = replace(
+            parse_specimen(json.dumps(LABEL)),
+            strain=Strain(
+                name="Blue Oyster", unknown_members={"name": "other", "x-grade": "A"}
+            ),
+            unknown_members={"species": "other", "batch": "B-9", "x-room": "2"},
+        )
+        data = specimen.to_dict()
+        assert "batch" not in data
+        assert data["strain"] == {"name": "Blue Oyster", "x-grade": "A"}
+        assert data["species"] == "Pleurotus ostreatus"
+        assert data["x-room"] == "2"
+
     def test_created_text_is_kept(self) -> None:
         text = json.dumps({**LABEL, "created": "2026-11-10T09:00:00Z"})
         assert json.loads(to_json(parse_specimen(text)))["created"] == (
@@ -485,6 +507,9 @@ class TestParseCompact:
         assert ref.batch == "B 1"
         assert ref.unrecognized_params == {"x-room": "2"}
         assert ref.signature is None
+
+    def test_to_dict_leaves_out_missing_members(self) -> None:
+        assert SpecimenRef(id="abc").to_dict() == {"id": "wemush:abc"}
 
     def test_scheme_is_case_insensitive(self) -> None:
         assert parse_compact_url("WEMUSH://v1/abc?s=POSTR").id == "abc"
