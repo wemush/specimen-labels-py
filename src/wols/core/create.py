@@ -103,7 +103,9 @@ def create_specimen(
         organization: Organization name.
         creator: Creator identifier.
         custom: Custom namespace fields.
-        created: Creation timestamp (defaults to current time).
+        created: Creation timestamp (defaults to current time). A datetime
+            without a time zone is treated as UTC, with a
+            :class:`~wols.exceptions.WolsWarning`.
         taxon: Structured taxon, as the wire object (WOLS 1.5), such as
             ``{"scientificName": "Pleurotus ostreatus", "rank": "species"}``.
         form: The specific form within ``type`` (WOLS 1.5), such as
@@ -308,7 +310,18 @@ def create_specimen(
 
     # Generate ID and timestamp
     specimen_id = f"{ID_PREFIX}:{_cuid()}"
-    creation_time = created if created is not None else datetime.now(UTC)
+    if created is None:
+        creation_time = datetime.now(UTC)
+    elif created.utcoffset() is None:
+        warnings.warn(
+            "created has no time zone; treating it as UTC. Pass an aware "
+            "datetime (for example tzinfo=datetime.UTC) to avoid this warning.",
+            WolsWarning,
+            stacklevel=2,
+        )
+        creation_time = created.replace(tzinfo=UTC)
+    else:
+        creation_time = created
 
     return Specimen(
         id=specimen_id,

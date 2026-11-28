@@ -46,6 +46,14 @@ Summary:
   also needs the `1.3.0` to `1.4.0` one). Setting `version` is enough:
   `register_migration("1.4.0", "1.5.0", lambda d: {**d, "version": "1.5.0"})`.
 
+### Fixed
+
+- `create_specimen(created=...)` with a datetime that has no time zone no
+  longer writes a label that fails validation. The value is treated as UTC,
+  with a `WolsWarning`. `Specimen.to_dict()` does the same for a `Specimen`
+  built directly with such a datetime. Parsed labels keep their `created`
+  text exactly as received.
+
 ## [1.5.0rc2] - 2026-11-28
 
 Passes every case in the WOLS 1.5 release-candidate conformance vectors
