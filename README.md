@@ -3,7 +3,7 @@
 [![Python 3.12+](https://img.shields.io/badge/python-3.12+-blue.svg)](https://www.python.org/downloads/)
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-yellow.svg)](https://opensource.org/licenses/Apache-2.0)
 
-The official Python implementation of the WeMush Open Labeling Standard (WOLS) v1.5.0 for specimen tracking in mushroom cultivation. It passes every case in the [WOLS conformance vectors](https://github.com/wemush/open-standard/tree/1.4.0/conformance), including the WOLS 1.5 release-candidate vectors (see [`tests/conformance/`](tests/conformance/README.md) and [WOLS 1.5 release candidates](#wols-15-release-candidates)).
+The official Python implementation of the WeMush Open Labeling Standard (WOLS) v1.5.0 for specimen tracking in mushroom cultivation. It passes every case in the [WOLS conformance vectors](https://github.com/wemush/open-standard/tree/1.5.0/conformance), including the WOLS 1.5 vectors for the data model, Records Bundles, compact URLs and compact URL signatures (see [`tests/conformance/`](tests/conformance/README.md) and [WOLS 1.5.0](#wols-150)).
 
 > **Upgrading from 1.4?** 1.5.0 adds optional label members and doesn't remove any. See [Upgrading from 1.4](#upgrading-from-14).
 >
@@ -19,7 +19,11 @@ The official Python implementation of the WeMush Open Labeling Standard (WOLS) v
 - **QR Codes**: Generate and scan QR codes (PNG, SVG, base64)
 - **Encryption**: WOLS 1.3.0 encrypted labels (AES-256-GCM, passphrase or raw key)
 - **Signatures**: Ed25519 signing and verification of embedded labels and
-  encrypted URLs (WOLS 1.4.0)
+  encrypted URLs (WOLS 1.4.0) and compact URLs (WOLS 1.5.0)
+- **WOLS 1.5.0 data model**: the 1.5 label members, validated as the 1.5 JSON
+  Schema defines them, and Records Bundle validation
+- **Compact URLs**: written with the WOLS 1.5.0 Species Code Registry and
+  parsed by the 1.5.0 compact URL rules
 - **CLI**: Command-line interface for all operations
 - **Type Safe**: Full type annotations with PEP 561 support
 - **Interop**: CI round-trips encrypted labels (URL `kdf=pbkdf2`/`kdf=raw` and field-level) with the TypeScript [`@wemush/wols`](https://github.com/wemush/specimen-labels-js) library in both directions, against its npm release and its `main` branch (see [`tests/interop/`](tests/interop/))
@@ -228,13 +232,15 @@ Security notes:
 
 ### Signing and verifying
 
-Signatures implement the WOLS 1.4.0
-[Cryptographic Signatures](https://github.com/wemush/open-standard/blob/1.4.0/SPECIFICATION.md#cryptographic-signatures)
-scheme and pass every `signatures.json` conformance vector.
+Signatures implement the WOLS
+[Cryptographic Signatures](https://github.com/wemush/open-standard/blob/1.5.0/SPECIFICATION.md#cryptographic-signatures)
+scheme (1.4.0, with compact URL signatures from 1.5.0) and pass every
+`signatures.json` and `compact-signatures.json` conformance vector.
 
 Signing requires the `crypto` extra. A signature is Ed25519 (RFC 8032) over
 the label as printed. Embedded labels carry it in the top-level `signature`
-member; encrypted URLs carry it in a final `sig` parameter. Both hold a token
+member; encrypted URLs, and from WOLS 1.5.0 compact URLs, carry it in a final
+`sig` parameter. All of them hold a token
 of the form `{kid}.{signature}`, where the kid names the signing key.
 
 ```python
@@ -347,7 +353,9 @@ Other notes:
   not, then verify as `UNKNOWN_KID`.
 - **Linkability**: The kid is cleartext, even on an encrypted URL, so every
   label signed with one key can be linked to its issuer.
-- **Compact URLs** can't be signed in WOLS 1.4.0.
+- **Compact URLs** can be signed from WOLS 1.5.0 with `sign_compact_url` (see
+  [WOLS 1.5.0](#wols-150)). A 1.4.0 verifier, including `wols` 1.4.0, reports
+  a signed compact URL as `malformed`.
 
 ## WOLS 1.3.0 and 1.4.0 Behavior
 
@@ -380,14 +388,16 @@ Other notes:
   decimal string with a `WolsWarning`, both when you construct a `Strain`
   and when you decode a label that carries one (WOLS 1.4.0).
 - **Compact URLs**: `parse_compact_url` accepts `wemush://`, `web+wemush://`,
-  and `https://`. The compact URL output is unchanged in 1.3.0 and 1.4.0.
+  and `https://`. The compact URL output is unchanged in 1.3.0 and 1.4.0;
+  1.5.0 changes it (see [WOLS 1.5.0](#wols-150)).
 
-## WOLS 1.5 release candidates
+## WOLS 1.5.0
 
-The library reads, writes back and validates the WOLS 1.5 release candidates
-(`1.5.0-rc.1` data model and Records Bundle, `1.5.0-rc.2` compact URLs and
-compact URL signatures), and passes their conformance vectors. WOLS 1.5.0 has
-no normative changes from `1.5.0-rc.2`, and new labels are written as `1.5.0`.
+The library implements WOLS 1.5.0: it reads, writes back and validates the
+data model and Records Bundle (from `1.5.0-rc.1`), and compact URLs and
+compact URL signatures (from `1.5.0-rc.2`), and passes their conformance
+vectors. WOLS 1.5.0 has no normative changes from `1.5.0-rc.2`, and new
+labels are written as `1.5.0`.
 
 ```python
 from wols import create_specimen, validate_bundle
@@ -419,9 +429,12 @@ result = validate_bundle(bundle)  # a parsed Records Bundle
 - **Records Bundle**: `validate_bundle` checks a bundle's header, its
   records, each specimen as a label, and that `observations[].specimen`,
   `harvests[].specimen`, `strainRef` and `recipeRef` resolve inside it.
-- **Compact URLs** follow rc.2: `s` is required, `v1` is the only version,
-  values are percent-decoded as UTF-8 (`+` is a space in a value and a
-  literal `+` in the ID), and a bad URL raises `WolsParseError` with the
+- **Compact URLs** follow the WOLS 1.5.0 compact URL rules. `to_compact_url`
+  writes the registered species code (`s=POSTR`), or the species name when
+  the species has none; parsing also reads the two-letter codes earlier
+  releases wrote (`s=PO`), with a `WolsWarning`. `s` is required, `v1` is
+  the only version, values are percent-decoded as UTF-8 (`+` is a space in a
+  value and a literal `+` in the ID), and a bad URL raises `WolsParseError` with the
   vector reason as its code (`INVALID_URL`, `UNSUPPORTED_VERSION`,
   `ENCRYPTED_URL`, `MISSING_PARAMETER`, `INVALID_PARAMETER`,
   `DUPLICATE_PARAMETER`, `INVALID_ENCODING`). `SpecimenRef` gains `type`,
@@ -445,7 +458,7 @@ result = verify_specimen(signed, trust_store)
 ## Upgrading from 1.4
 
 1.5.0 adds optional label members (see
-[WOLS 1.5 release candidates](#wols-15-release-candidates)) and doesn't
+[WOLS 1.5.0](#wols-150)) and doesn't
 remove any, so a 1.4.0 label is still a valid 1.5.0 label as long as its
 `created`, if present, has a time zone. Things that may affect callers:
 
