@@ -1,5 +1,9 @@
-# WOLS CLI Demo
+# WOLS CLI Demo (WOLS 1.5.0)
 # Run with: vhs demo.tape
+#
+# Needs: VHS, zsh, FiraCode Nerd Font, and `pip install "wols[qr]==1.5.0"`
+# with the system zbar library (for `wols scan`). Run it from an empty
+# directory so `ls` shows only the files the demo writes.
 
 Output demo.gif
 
@@ -17,16 +21,11 @@ Set TypingSpeed 40ms
 Set CursorBlink false
 Set Theme "Dracula"
 
-# Clear and show version
+# Title
 Hide
 Type "clear"
 Enter
-Show
-Sleep 300ms
-
-Hide
-
-Type "🍄 WOLS - WeMush Open Labeling Standard"
+Type "🍄 WOLS 1.5.0 - WeMush Open Labeling Standard"
 Ctrl+C
 Show
 Sleep 800ms
@@ -35,14 +34,9 @@ Type "wols --version"
 Enter
 Sleep 1.2s
 
-Type "wols --help"
-Enter
-Sleep 1.5s
-
 # Create a specimen with human-readable output
-Sleep 500ms
 Hide
-Type "━━━ Creating a specimen label ━━━"
+Type "━━━ Create a specimen label ━━━"
 Ctrl+C
 Show
 Sleep 600ms
@@ -51,54 +45,69 @@ Type "wols create --species 'Pleurotus ostreatus' --type SUBSTRATE --strain 'Blu
 Enter
 Sleep 2.5s
 
-# Create specimen as JSON
-Sleep 400ms
+# JSON output: version 1.5.0 and the WOLS context
 Hide
 Type "clear"
 Enter
-Type "━━━ JSON output format ━━━"
+Type "━━━ JSON output (WOLS 1.5.0) ━━━"
 Ctrl+C
 Show
 Sleep 600ms
 
-Type "wols create --species 'Hericium erinaceus' --type CULTURE --strain 'Lions Mane' --json | head -18"
+Type "wols create --species 'Hericium erinaceus' --type LC --strain 'Lions Mane' --json | head -14"
 Enter
-Sleep 2.5s
+Sleep 3s
 
-# Save to file and validate
-Sleep 400ms
+# Save and validate
 Hide
+Type "clear"
+Enter
 Type "━━━ Save and validate ━━━"
 Ctrl+C
 Show
 Sleep 600ms
 
-Type "wols create --species 'Ganoderma lucidum' --type SPAWN --strain 'Reishi' -o specimen.json"
+Type "wols create --species 'Ganoderma lucidum' --type GRAIN_SPAWN --strain 'Reishi' -o specimen.json"
 Enter
 Sleep 1.5s
 
-Type "wols validate specimen.json"
+Type "wols validate --strict specimen.json"
 Enter
 Sleep 1.8s
 
-# Generate QR code
-Sleep 400ms
-Type "━━━ Generate QR code ━━━"
+# QR labels: embedded and compact
+Hide
+Type "━━━ Print QR labels ━━━"
 Ctrl+C
 Show
 Sleep 600ms
 
 Type "wols qr specimen.json -o label.png --size 300"
 Enter
+Sleep 1.8s
+
+Type "wols qr specimen.json -o compact.png --encoding compact"
+Enter
 Sleep 2s
 
-# Show files created
-Type "ls -lh specimen.json label.png"
+# Scan the compact label back (species code from the WOLS 1.5 registry)
+Hide
+Type "clear"
+Enter
+Type "━━━ Scan a compact label ━━━"
+Ctrl+C
+Show
+Sleep 600ms
+
+Type "wols scan compact.png"
+Enter
+Sleep 2.5s
+
+Type "ls -lh specimen.json label.png compact.png"
 Enter
 Sleep 1.5s
 
 # Done
-Sleep 300ms
 Hide
 Type "🍄 Happy cultivating!"
 Ctrl+C
