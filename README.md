@@ -413,8 +413,8 @@ result = validate_bundle(bundle)  # a parsed Records Bundle
 - **Validation**: `validate_specimen` checks the new members as the 1.5 JSON
   Schema defines them, and reports `strain.lineage` when it differs from
   `derivedFrom[0].id`. Where the 1.5 schema is stricter about a member 1.4
-  labels already used (an empty `batch`, a `created` without a time zone, a
-  `lineage` that isn't a specimen ID), it warns instead.
+  labels already used (an empty `batch`, a `lineage` that isn't a specimen
+  ID), it warns instead. A `created` without a time zone is an error.
 - **Records Bundle**: `validate_bundle` checks a bundle's header, its
   records, each specimen as a label, and that `observations[].specimen`,
   `harvests[].specimen`, `strainRef` and `recipeRef` resolve inside it.
