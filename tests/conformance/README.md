@@ -31,10 +31,8 @@ vector files are byte-identical to the `02079df` copies.
 ### WOLS 1.5 release candidates
 
 Four files target the 1.5 release candidates. They come from open-standard
-branch `spec/1.5.0-rc.2` at commit
-`df724c4ba6534e7f25e41f0ee439a4a635b2ed63`, the head of draft PRs #40
-(`1.5.0-rc.1`) and #41 (`1.5.0-rc.2`). Neither PR is merged yet, so these
-copies must be refreshed from `main` once they are.
+`main` at commit `0b119d56307b5759718a26baffe8df485e3b198b`, after PRs #40
+(`1.5.0-rc.1`) and #41 (`1.5.0-rc.2`) merged.
 
 | File | `wolsVersion` | Cases |
 | ---- | ------------- | ----- |

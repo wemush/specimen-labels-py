@@ -68,7 +68,7 @@ VECTOR_FILES = (
     "encrypted",
     "field-encryption",
     "signatures",
-    # WOLS 1.5 release candidates (open-standard spec/1.5.0-rc.2)
+    # WOLS 1.5 release candidates (open-standard PRs #40 and #41)
     "data-model",
     "bundle",
     "compact",

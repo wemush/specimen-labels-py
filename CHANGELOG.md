@@ -7,8 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.5.0rc2] - 2026-11-28
+
 Passes every case in the WOLS 1.5 release-candidate conformance vectors
-(open-standard branch `spec/1.5.0-rc.2` at `df724c4`, draft PRs #40 and #41):
+(open-standard `main` at `0b119d5`, PRs #40 and #41):
 `data-model.json`, `bundle.json`, `compact.json` and
 `compact-signatures.json`, `MUST` and `SHOULD` alike. New labels are still
 written as `1.4.0`.
