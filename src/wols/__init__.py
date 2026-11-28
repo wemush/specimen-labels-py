@@ -1,8 +1,7 @@
 """WOLS - WeMush Open Labeling Standard.
 
-Python implementation of the WOLS v1.4.0 specification for specimen tracking,
-with the WOLS 1.5 release-candidate data model, compact URL rules and
-Records Bundle.
+Python implementation of the WOLS v1.5.0 specification for specimen tracking,
+including the 1.5 data model, compact URL rules and Records Bundle.
 
 Example:
     >>> from wols import create_specimen, SpecimenType, to_json
@@ -107,7 +106,7 @@ from wols.type_aliases import (
     resolve_type_alias,
 )
 
-__version__ = "1.5.0rc2"
+__version__ = "1.5.0"
 
 __all__ = [
     "DEFAULT_HTTPS_BASE_URL",

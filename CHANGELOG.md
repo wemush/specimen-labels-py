@@ -7,6 +7,45 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-11-28
+
+Final release implementing WOLS 1.5.0, which has no normative changes from
+`1.5.0-rc.2`. It combines 1.5.0rc1 and 1.5.0rc2 (see their entries below)
+and now writes labels as `1.5.0`. Every
+`MUST` and `SHOULD` case in the WOLS conformance vectors passes, including
+the 1.5 files (`data-model.json`, `bundle.json`, `compact.json` and
+`compact-signatures.json`, vendored from open-standard `main` at `0b119d5`).
+Summary:
+
+- **Data model**: the 1.5 members `taxon`, `form`, `derivedFrom`,
+  `condition`, `container`, `lot` and `strain.accession` are `Specimen` and
+  `Strain` fields, validated as the 1.5 JSON Schema defines them, and
+  members the library doesn't know are kept and written back. `strain.name`
+  is optional.
+- **Records Bundle**: `validate_bundle()` checks a bundle and that its
+  references resolve inside it.
+- **Compact URLs**: written with the Species Code Registry and parsed by the
+  1.5 rules, which reject URLs that used to parse with missing data.
+  `sign_compact_url()` and `verify_specimen()` sign and verify them.
+- **`_meta`** keys are camelCase on the wire.
+- **Breaking:** `validate_specimen` reports a `created` without a time zone
+  as an error.
+
+### Changed
+
+- **`WOLS_VERSION` and `__version__` are `"1.5.0"`**, so new labels say
+  `"version": "1.5.0"`. 1.5.0 only adds optional members, so 1.4.0 labels
+  read the same way. `wols` 1.4.0 parses 1.5.0 labels, but warns
+  `INVALID_VERSION` and drops the 1.5 members on re-save.
+- `SUPPORTED_VERSIONS` adds `1.5.0`, and keeps `1.5.0-rc.1` and
+  `1.5.0-rc.2` so labels written with the release candidates still validate
+  without a version warning:
+  `{"1.3.0", "1.4.0", "1.5.0-rc.1", "1.5.0-rc.2", "1.5.0"}`.
+- `is_outdated("1.4.0")` is now `True`, and `migrate()` or `can_migrate()` on
+  a 1.4.0 label needs a registered `1.4.0` to `1.5.0` handler (a 1.3.0 label
+  also needs the `1.3.0` to `1.4.0` one). Setting `version` is enough:
+  `register_migration("1.4.0", "1.5.0", lambda d: {**d, "version": "1.5.0"})`.
+
 ## [1.5.0rc2] - 2026-11-28
 
 Passes every case in the WOLS 1.5 release-candidate conformance vectors
@@ -401,7 +440,8 @@ contains breaking changes. Read these entries before upgrading a `~=1.2` pin.
 - Full type annotations with PEP 561 support
 - 80%+ test coverage
 
-[Unreleased]: https://github.com/wemush/specimen-labels-py/compare/1.4.0...HEAD
+[Unreleased]: https://github.com/wemush/specimen-labels-py/compare/1.5.0...HEAD
+[1.5.0]: https://github.com/wemush/specimen-labels-py/compare/1.4.0...1.5.0
 [1.4.0]: https://github.com/wemush/specimen-labels-py/compare/1.3.0...1.4.0
 [1.3.0]: https://github.com/wemush/specimen-labels-py/compare/1.2.0...1.3.0
 [0.1.1]: https://github.com/wemush/specimen-labels-py/compare/v0.1.0...v0.1.1
