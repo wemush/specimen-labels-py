@@ -150,7 +150,7 @@ def validate_specimen(
 
     Some 1.4 values stay valid with a warning (an empty ``batch``, a
     ``lineage`` that isn't a specimen ID). ``created`` MUST be an RFC 3339
-    date-time with a time zone (WOLS 1.5.0-rc.2); anything else is an error.
+    date-time with a time zone (WOLS 1.5.0); anything else is an error.
 
     Fields replaced by field-level encryption objects
     (``{"encrypted": true, ...}``) are accepted without inspecting their

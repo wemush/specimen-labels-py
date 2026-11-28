@@ -5,14 +5,33 @@ Contains Specimen, Strain, SpecimenRef dataclasses and SpecimenMeta TypedDict.
 
 from __future__ import annotations
 
+import warnings
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from enum import Enum
 from typing import Any, TypedDict
 
 from wols.constants import ID_PREFIX, WOLS_CONTEXT, WOLS_VERSION
+from wols.exceptions import WolsWarning
 from wols.generation import is_integer_generation, warn_numeric_generation
 from wols.models.enums import Condition, GrowthStage, SpecimenType
+
+
+def _rfc3339(value: datetime) -> str:
+    """Write a datetime as RFC 3339, treating one with no time zone as UTC.
+
+    WOLS 1.5.0 requires ``created`` to carry a time offset, so a datetime
+    without one is written as UTC, with a :class:`~wols.exceptions.WolsWarning`.
+    """
+    if value.utcoffset() is None:
+        warnings.warn(
+            "created has no time zone; writing it as UTC. Pass an aware "
+            "datetime (for example tzinfo=datetime.UTC) to avoid this warning.",
+            WolsWarning,
+            stacklevel=3,
+        )
+        value = value.replace(tzinfo=UTC)
+    return value.isoformat()
 
 
 class SpecimenMeta(TypedDict, total=False):
@@ -309,7 +328,7 @@ class Specimen:
 
     Attributes:
         id: Unique identifier: ``wemush:`` followed by any non-empty suffix.
-        version: WOLS spec version (currently "1.4.0").
+        version: WOLS spec version (currently "1.5.0").
         type: Specimen type.
         species: Scientific species name.
         strain: Optional genetic info.
@@ -404,7 +423,7 @@ class Specimen:
             result["created"] = (
                 self._created_text
                 if self._created_text is not None
-                else self.created.isoformat()
+                else _rfc3339(self.created)
             )
         if self.batch is not None:
             result["batch"] = self.batch

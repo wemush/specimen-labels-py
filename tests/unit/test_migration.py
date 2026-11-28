@@ -19,6 +19,7 @@ from wols import (
     is_outdated,
     migrate,
     register_migration,
+    validate_specimen,
 )
 
 
@@ -54,6 +55,7 @@ class TestIsOutdated:
         assert is_outdated("1.0.0") is True
         assert is_outdated("1.1.0") is True
         assert is_outdated("1.3.0") is True
+        assert is_outdated("1.4.0") is True
 
     def test_current_version_not_outdated(self) -> None:
         """Verify current version is not outdated."""
@@ -79,7 +81,7 @@ class TestIsNewer:
     def test_future_version_is_newer(self) -> None:
         """Verify future versions are newer."""
         assert is_newer("99.0.0") is True
-        assert is_newer("1.5.0") is True
+        assert is_newer("1.6.0") is True
 
 
 class TestGetCurrentVersion:
@@ -89,9 +91,9 @@ class TestGetCurrentVersion:
         """Verify returns current WOLS_VERSION."""
         assert get_current_version() == WOLS_VERSION
 
-    def test_returns_1_4_0(self) -> None:
-        """Verify returns 1.4.0."""
-        assert get_current_version() == "1.4.0"
+    def test_returns_1_5_0(self) -> None:
+        """Verify returns 1.5.0."""
+        assert get_current_version() == "1.5.0"
 
 
 class TestMigrationRegistry:
@@ -115,11 +117,11 @@ class TestMigrationRegistry:
         def dummy_handler(data: dict[str, Any]) -> dict[str, Any]:
             return data
 
-        register_migration("1.1.0", "1.4.0", dummy_handler)
+        register_migration("1.1.0", "1.5.0", dummy_handler)
         migrations = get_migrations()
         assert len(migrations) == 1
         # get_migrations returns (from_version, to_version) tuples, not handlers
-        assert migrations[0] == ("1.1.0", "1.4.0")
+        assert migrations[0] == ("1.1.0", "1.5.0")
 
     def test_register_multiple_migrations(self) -> None:
         """Verify multiple migrations can be registered."""
@@ -131,7 +133,7 @@ class TestMigrationRegistry:
             return data
 
         register_migration("1.0.0", "1.1.0", handler1)
-        register_migration("1.1.0", "1.4.0", handler2)
+        register_migration("1.1.0", "1.5.0", handler2)
 
         migrations = get_migrations()
         assert len(migrations) == 2
@@ -142,7 +144,7 @@ class TestMigrationRegistry:
         def handler(data: dict[str, Any]) -> dict[str, Any]:
             return data
 
-        register_migration("1.1.0", "1.4.0", handler)
+        register_migration("1.1.0", "1.5.0", handler)
         assert len(get_migrations()) == 1
 
         clear_migrations()
@@ -176,7 +178,7 @@ class TestCanMigrate:
         def handler(data: dict[str, Any]) -> dict[str, Any]:
             return data
 
-        register_migration("1.1.0", "1.4.0", handler)
+        register_migration("1.1.0", "1.5.0", handler)
 
         specimen = Specimen(
             id="wemush:test123",
@@ -192,7 +194,7 @@ class TestCanMigrate:
         def handler(data: dict[str, Any]) -> dict[str, Any]:
             return data
 
-        register_migration("1.1.0", "1.4.0", handler)
+        register_migration("1.1.0", "1.5.0", handler)
 
         specimen = Specimen(
             id="wemush:test123",
@@ -219,10 +221,10 @@ class TestMigrate:
 
         def handler(data: dict[str, Any]) -> dict[str, Any]:
             # Update version in the dict
-            data["version"] = "1.4.0"
+            data["version"] = "1.5.0"
             return data
 
-        register_migration("1.1.0", "1.4.0", handler)
+        register_migration("1.1.0", "1.5.0", handler)
 
         old_specimen = Specimen(
             id="wemush:migrate001",
@@ -234,16 +236,16 @@ class TestMigrate:
         result = migrate(old_specimen)
         # migrate returns a dict, not a Specimen
         assert isinstance(result, dict)
-        assert result["version"] == "1.4.0"
+        assert result["version"] == "1.5.0"
 
     def test_migrate_preserves_data(self) -> None:
         """Verify migrate preserves specimen data."""
 
         def handler(data: dict[str, Any]) -> dict[str, Any]:
-            data["version"] = "1.4.0"
+            data["version"] = "1.5.0"
             return data
 
-        register_migration("1.1.0", "1.4.0", handler)
+        register_migration("1.1.0", "1.5.0", handler)
 
         old_specimen = Specimen(
             id="wemush:migrate002",
@@ -269,11 +271,11 @@ class TestMigrate:
             return data
 
         def handler_1_1_to_1_2(data: dict[str, Any]) -> dict[str, Any]:
-            data["version"] = "1.4.0"
+            data["version"] = "1.5.0"
             return data
 
         register_migration("1.0.0", "1.1.0", handler_1_0_to_1_1)
-        register_migration("1.1.0", "1.4.0", handler_1_1_to_1_2)
+        register_migration("1.1.0", "1.5.0", handler_1_1_to_1_2)
 
         old_specimen = Specimen(
             id="wemush:multistep",
@@ -283,13 +285,13 @@ class TestMigrate:
         )
 
         result = migrate(old_specimen)
-        assert result["version"] == "1.4.0"
+        assert result["version"] == "1.5.0"
 
     def test_migrate_no_migration_returns_dict(self) -> None:
         """Verify migrate returns dict representation when no migration needed."""
         specimen = Specimen(
             id="wemush:nomigrate",
-            version="1.4.0",
+            version="1.5.0",
             type=SpecimenType.CULTURE,
             species="Ganoderma lucidum",
         )
@@ -317,10 +319,10 @@ class TestMigrate:
         """Verify migrate works with dict input."""
 
         def handler(data: dict[str, Any]) -> dict[str, Any]:
-            data["version"] = "1.4.0"
+            data["version"] = "1.5.0"
             return data
 
-        register_migration("1.1.0", "1.4.0", handler)
+        register_migration("1.1.0", "1.5.0", handler)
 
         input_dict: dict[str, Any] = {
             "id": "wemush:dictinput",
@@ -330,7 +332,7 @@ class TestMigrate:
         }
 
         result = migrate(input_dict)
-        assert result["version"] == "1.4.0"
+        assert result["version"] == "1.5.0"
 
     def test_migrate_dict_without_version_uses_default(self) -> None:
         """Verify migrate uses 1.0.0 default when version missing."""
@@ -340,11 +342,11 @@ class TestMigrate:
             return data
 
         def handler_1_1_to_1_2(data: dict[str, Any]) -> dict[str, Any]:
-            data["version"] = "1.4.0"
+            data["version"] = "1.5.0"
             return data
 
         register_migration("1.0.0", "1.1.0", handler_1_0_to_1_1)
-        register_migration("1.1.0", "1.4.0", handler_1_1_to_1_2)
+        register_migration("1.1.0", "1.5.0", handler_1_1_to_1_2)
 
         input_dict: dict[str, Any] = {
             "id": "wemush:noversion",
@@ -354,7 +356,7 @@ class TestMigrate:
         }
 
         result = migrate(input_dict)
-        assert result["version"] == "1.4.0"
+        assert result["version"] == "1.5.0"
 
 
 class TestCanMigrateEdgeCases:
@@ -374,7 +376,7 @@ class TestCanMigrateEdgeCases:
         def handler(data: dict[str, Any]) -> dict[str, Any]:
             return data
 
-        register_migration("1.1.0", "1.4.0", handler)
+        register_migration("1.1.0", "1.5.0", handler)
 
         input_dict: dict[str, Any] = {
             "version": "1.1.0",
@@ -394,7 +396,7 @@ class TestCanMigrateEdgeCases:
             return data
 
         register_migration("1.0.0", "1.1.0", handler_1_0_to_1_1)
-        register_migration("1.1.0", "1.4.0", handler_1_1_to_1_2)
+        register_migration("1.1.0", "1.5.0", handler_1_1_to_1_2)
 
         input_dict: dict[str, Any] = {
             # No version - defaults to 1.0.0
@@ -419,9 +421,60 @@ class TestCanMigrateEdgeCases:
         """Verify can_migrate returns True for current version."""
         specimen = Specimen(
             id="wemush:current",
-            version="1.4.0",  # Current version
+            version="1.5.0",  # Current version
             type=SpecimenType.CULTURE,
             species="Test",
         )
 
         assert can_migrate(specimen) is True
+
+
+class TestMigrateTo150:
+    """1.3.0 and 1.4.0 labels move to 1.5.0 by setting ``version`` alone.
+
+    1.5.0 only adds optional members, so the documented handlers change
+    nothing else, and the result is a valid 1.5.0 label.
+    """
+
+    LABEL: dict[str, Any] = {  # noqa: RUF012
+        "@context": "https://wemush.com/wols/v1",
+        "@type": "Specimen",
+        "id": "wemush:clx1a2b3c4",
+        "type": "CULTURE",
+        "species": "Pleurotus ostreatus",
+        "strain": {"name": "Blue Oyster", "generation": "F1"},
+        "created": "2026-11-10T09:00:00Z",
+        "batch": "B-1",
+    }
+
+    def setup_method(self) -> None:
+        clear_migrations()
+
+    def teardown_method(self) -> None:
+        clear_migrations()
+
+    @staticmethod
+    def _register_documented_handlers() -> None:
+        register_migration("1.3.0", "1.4.0", lambda d: {**d, "version": "1.4.0"})
+        register_migration("1.4.0", "1.5.0", lambda d: {**d, "version": "1.5.0"})
+
+    @pytest.mark.parametrize("version", ["1.3.0", "1.4.0"])
+    def test_needs_a_registered_handler(self, version: str) -> None:
+        label = {**self.LABEL, "version": version}
+        assert can_migrate(label) is False
+        with pytest.raises(ValueError, match="No migration path"):
+            migrate(label)
+
+    @pytest.mark.parametrize("version", ["1.3.0", "1.4.0"])
+    def test_migrates_to_1_5_0_changing_only_version(self, version: str) -> None:
+        self._register_documented_handlers()
+        label = {**self.LABEL, "version": version}
+
+        assert can_migrate(label) is True
+        result = migrate(label)
+
+        assert result == {**self.LABEL, "version": "1.5.0"}
+        assert label["version"] == version  # the input is not modified
+        validation = validate_specimen(result)
+        assert validation.valid
+        assert not validation.warnings

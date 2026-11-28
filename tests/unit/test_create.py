@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import warnings
+from datetime import UTC, datetime, timedelta, timezone
+
 import pytest
 
 from wols import (
@@ -11,7 +14,10 @@ from wols import (
     Strain,
     WolsValidationError,
     create_specimen,
+    validate_specimen,
 )
+from wols.constants import WOLS_VERSION
+from wols.exceptions import WolsWarning
 
 
 class TestCreateSpecimen:
@@ -25,7 +31,7 @@ class TestCreateSpecimen:
         )
         assert isinstance(specimen, Specimen)
         assert specimen.id.startswith("wemush:")
-        assert specimen.version == "1.4.0"
+        assert specimen.version == "1.5.0"
         assert specimen.type == SpecimenType.CULTURE
         assert specimen.species == "Pleurotus ostreatus"
         assert specimen.created is not None
@@ -233,3 +239,45 @@ class TestCreateSpecimen:
         assert specimen.strain is strain
         assert specimen.strain.name == "King Blue"
         assert specimen.strain.generation == "2"
+
+
+class TestNaiveCreated:
+    """A ``created`` without a time zone is treated as UTC (WOLS 1.5.0)."""
+
+    def test_create_specimen_treats_naive_created_as_utc(self) -> None:
+        naive = datetime(2026, 11, 10, 9, 0, 0)
+        with pytest.warns(WolsWarning, match="no time zone"):
+            specimen = create_specimen(
+                type=SpecimenType.CULTURE,
+                species="Pleurotus ostreatus",
+                created=naive,
+            )
+        assert specimen.created == naive.replace(tzinfo=UTC)
+        data = specimen.to_dict()
+        assert data["created"] == "2026-11-10T09:00:00+00:00"
+        assert validate_specimen(specimen).valid
+
+    def test_create_specimen_keeps_aware_created_without_warning(self) -> None:
+        aware = datetime(2026, 11, 10, 9, 0, 0, tzinfo=timezone(timedelta(hours=-5)))
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", WolsWarning)
+            specimen = create_specimen(
+                type=SpecimenType.CULTURE,
+                species="Pleurotus ostreatus",
+                created=aware,
+            )
+            data = specimen.to_dict()
+        assert specimen.created == aware
+        assert data["created"] == "2026-11-10T09:00:00-05:00"
+
+    def test_to_dict_writes_naive_created_as_utc(self) -> None:
+        specimen = Specimen(
+            id="wemush:clx1a2b3c4d5e6f7g8h9i0j1",
+            version=WOLS_VERSION,
+            type=SpecimenType.CULTURE,
+            species="Pleurotus ostreatus",
+            created=datetime(2026, 11, 10, 9, 0, 0),
+        )
+        with pytest.warns(WolsWarning, match="no time zone"):
+            data = specimen.to_dict()
+        assert data["created"] == "2026-11-10T09:00:00+00:00"

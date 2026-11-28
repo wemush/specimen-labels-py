@@ -3,8 +3,10 @@
 [![Python 3.12+](https://img.shields.io/badge/python-3.12+-blue.svg)](https://www.python.org/downloads/)
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-yellow.svg)](https://opensource.org/licenses/Apache-2.0)
 
-The official Python implementation of the WeMush Open Labeling Standard (WOLS) v1.4.0 for specimen tracking in mushroom cultivation. It passes every case in the [WOLS conformance vectors](https://github.com/wemush/open-standard/tree/1.4.0/conformance), including the WOLS 1.5 release-candidate vectors (see [`tests/conformance/`](tests/conformance/README.md) and [WOLS 1.5 release candidates](#wols-15-release-candidates)).
+The official Python implementation of the WeMush Open Labeling Standard (WOLS) v1.5.0 for specimen tracking in mushroom cultivation. It passes every case in the [WOLS conformance vectors](https://github.com/wemush/open-standard/tree/1.4.0/conformance), including the WOLS 1.5 release-candidate vectors (see [`tests/conformance/`](tests/conformance/README.md) and [WOLS 1.5 release candidates](#wols-15-release-candidates)).
 
+> **Upgrading from 1.4?** 1.5.0 adds optional label members and doesn't remove any. See [Upgrading from 1.4](#upgrading-from-14).
+>
 > **Upgrading from 1.3?** 1.4.0 adds signatures and doesn't change the wire format. See [Upgrading from 1.3](#upgrading-from-13).
 >
 > **Upgrading from 1.2?** The encrypted format changed in 1.3.0 and is not compatible with 1.2.x output. See [Upgrading from 1.2](#upgrading-from-12).
@@ -384,8 +386,8 @@ Other notes:
 
 The library reads, writes back and validates the WOLS 1.5 release candidates
 (`1.5.0-rc.1` data model and Records Bundle, `1.5.0-rc.2` compact URLs and
-compact URL signatures), and passes their conformance vectors. New labels are
-still written as `1.4.0` until 1.5.0 is final.
+compact URL signatures), and passes their conformance vectors. WOLS 1.5.0 has
+no normative changes from `1.5.0-rc.2`, and new labels are written as `1.5.0`.
 
 ```python
 from wols import create_specimen, validate_bundle
@@ -411,8 +413,9 @@ result = validate_bundle(bundle)  # a parsed Records Bundle
 - **Validation**: `validate_specimen` checks the new members as the 1.5 JSON
   Schema defines them, and reports `strain.lineage` when it differs from
   `derivedFrom[0].id`. Where the 1.5 schema is stricter about a member 1.4
-  labels already used (an empty `batch`, a `created` without a time zone, a
-  `lineage` that isn't a specimen ID), it warns instead.
+  labels already used (an empty `batch`, a `lineage` that isn't a specimen
+  ID), it warns instead. A `created` without a time zone is an error;
+  `create_specimen` treats a datetime without one as UTC, with a warning.
 - **Records Bundle**: `validate_bundle` checks a bundle's header, its
   records, each specimen as a label, and that `observations[].specimen`,
   `harvests[].specimen`, `strainRef` and `recipeRef` resolve inside it.
@@ -438,6 +441,25 @@ url = to_compact_url(specimen, scheme="wemush")
 signed = sign_compact_url(url, private_key, "w1")
 result = verify_specimen(signed, trust_store)
 ```
+
+## Upgrading from 1.4
+
+1.5.0 adds optional label members (see
+[WOLS 1.5 release candidates](#wols-15-release-candidates)) and doesn't
+remove any, so a 1.4.0 label is still a valid 1.5.0 label as long as its
+`created`, if present, has a time zone. Things that may affect callers:
+
+- **New labels say `"version": "1.5.0"`.** `wols` 1.4.0 still parses them,
+  but its `validate_specimen` warns `INVALID_VERSION` and about each 1.5
+  member, and a parse and re-save there drops those members.
+- **Versions**: `WOLS_VERSION` is `"1.5.0"`. `SUPPORTED_VERSIONS` is
+  `{"1.3.0", "1.4.0", "1.5.0-rc.1", "1.5.0-rc.2", "1.5.0"}`, so labels
+  written by the release candidates still validate without a version warning.
+- **Migration helpers**: `is_outdated("1.4.0")` is now `True`, and
+  `migrate()` or `can_migrate()` on a 1.4.0 label needs a registered
+  `1.4.0` to `1.5.0` handler (and a 1.3.0 label both handlers). Setting
+  `version` is enough:
+  `register_migration("1.4.0", "1.5.0", lambda d: {**d, "version": "1.5.0"})`.
 
 ## Upgrading from 1.3
 
