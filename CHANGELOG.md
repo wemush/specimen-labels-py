@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Python 3.15 support.** wols is tested on Python 3.15 in CI alongside
+  3.12, 3.13 and 3.14, and the package lists the 3.15 classifier. The
+  minimum supported version is still 3.12.
+
 ## [1.5.1] - 2026-11-28
 
 Fixes `wols scan` and `scan_qr()` on macOS. Labels are still written as
