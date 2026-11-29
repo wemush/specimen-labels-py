@@ -16,14 +16,6 @@ from wols import (
     validate_specimen,
 )
 
-# Check if pyzbar/zbar is available for scanning tests
-try:
-    from pyzbar import pyzbar  # noqa: F401
-
-    PYZBAR_AVAILABLE = True
-except (ImportError, OSError):
-    PYZBAR_AVAILABLE = False
-
 
 class TestJsonRoundTrip:
     """Test JSON serialization round-trip."""
@@ -105,7 +97,7 @@ class TestCompactUrlRoundTrip:
         assert ref.stage == GrowthStage.COLONIZATION
 
 
-@pytest.mark.skipif(not PYZBAR_AVAILABLE, reason="pyzbar/zbar library not installed")
+@pytest.mark.requires_zbar
 class TestQrRoundTrip:
     """Test QR code round-trip."""
 
@@ -121,7 +113,7 @@ class TestQrRoundTrip:
         )
 
         # Generate QR
-        qr_bytes = generate_qr_png(original, format="embedded")
+        qr_bytes = generate_qr_png(original, format_type="embedded")
 
         # Scan it back
         scanned = scan_qr(qr_bytes)
@@ -142,7 +134,7 @@ class TestQrRoundTrip:
         )
 
         # Generate compact QR
-        qr_bytes = generate_qr_png(original, format="compact")
+        qr_bytes = generate_qr_png(original, format_type="compact")
 
         # Scan it back
         scanned = scan_qr(qr_bytes)

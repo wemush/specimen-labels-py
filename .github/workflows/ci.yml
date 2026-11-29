@@ -31,6 +31,9 @@ jobs:
       - name: Set up Python ${{ matrix.python-version }}
         run: uv python install ${{ matrix.python-version }}
 
+      - name: Install zbar
+        run: sudo apt-get update && sudo apt-get install -y libzbar0
+
       - name: Install dependencies
         run: uv sync --all-extras
 

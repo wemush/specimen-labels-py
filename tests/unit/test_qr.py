@@ -4,14 +4,6 @@ import pytest
 
 from wols import Specimen, SpecimenRef, SpecimenType
 
-# Check if pyzbar/zbar is available for scanning tests
-try:
-    from pyzbar import pyzbar  # noqa: F401
-
-    PYZBAR_AVAILABLE = True
-except (ImportError, OSError):
-    PYZBAR_AVAILABLE = False
-
 
 @pytest.fixture
 def qr_specimen() -> Specimen:
@@ -90,7 +82,7 @@ class TestGenerateQrBase64:
         assert result.startswith("data:image/png;base64,")
 
 
-@pytest.mark.skipif(not PYZBAR_AVAILABLE, reason="pyzbar/zbar library not installed")
+@pytest.mark.requires_zbar
 class TestScanQr:
     """Tests for scan_qr function."""
 

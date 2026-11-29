@@ -3,10 +3,39 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
+from functools import cache
 
 import pytest
 
 from wols import GrowthStage, Specimen, SpecimenType, Strain
+
+
+@cache
+def zbar_available() -> bool:
+    """Report whether pyzbar can load zbar, using the library's own lookup.
+
+    Goes through ``wols.qr.scan._patch_zbar_lookup`` so that a Homebrew or
+    MacPorts zbar on macOS is found the same way ``scan_qr`` finds it.
+    """
+    try:
+        from wols.qr.scan import _patch_zbar_lookup
+
+        _patch_zbar_lookup()
+        from pyzbar import pyzbar  # noqa: F401
+    except (ImportError, OSError):
+        return False
+    return True
+
+
+def pytest_configure(config: pytest.Config) -> None:
+    config.addinivalue_line(
+        "markers", "requires_zbar: skip unless pyzbar can load the zbar library"
+    )
+
+
+def pytest_runtest_setup(item: pytest.Item) -> None:
+    if item.get_closest_marker("requires_zbar") and not zbar_available():
+        pytest.skip("pyzbar/zbar library not installed")
 
 
 @pytest.fixture
