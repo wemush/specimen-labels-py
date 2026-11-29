@@ -11,15 +11,6 @@ from wols.cli.app import app
 runner = CliRunner()
 
 
-# Check if pyzbar/zbar is available for scanning tests
-try:
-    from pyzbar import pyzbar  # noqa: F401
-
-    PYZBAR_AVAILABLE = True
-except (ImportError, OSError):
-    PYZBAR_AVAILABLE = False
-
-
 class TestCliVersion:
     """Tests for CLI version command."""
 
@@ -354,7 +345,7 @@ class TestCliQr:
         assert "data:image/png;base64," in result.stdout
 
 
-@pytest.mark.skipif(not PYZBAR_AVAILABLE, reason="pyzbar/zbar library not installed")
+@pytest.mark.requires_zbar
 class TestCliScan:
     """Tests for CLI scan command."""
 
@@ -367,7 +358,7 @@ class TestCliScan:
             type="CULTURE",
             species="Pleurotus ostreatus",
         )
-        qr_bytes = generate_qr_png(specimen, format="embedded")
+        qr_bytes = generate_qr_png(specimen, format_type="embedded")
 
         qr_file = tmp_path / "qr.png"
         qr_file.write_bytes(qr_bytes)
