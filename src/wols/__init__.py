@@ -106,7 +106,7 @@ from wols.type_aliases import (
     resolve_type_alias,
 )
 
-__version__ = "1.5.0"
+__version__ = "1.5.1"
 
 __all__ = [
     "DEFAULT_HTTPS_BASE_URL",
