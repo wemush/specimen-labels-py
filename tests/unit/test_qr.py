@@ -116,3 +116,58 @@ class TestScanQr:
 
         assert isinstance(result, SpecimenRef)
         assert "abc123def456ghijklmnopqr" in result.id
+
+
+class TestZbarLookup:
+    """Tests for the macOS zbar library lookup fallback."""
+
+    def test_falls_back_to_package_manager_dirs_on_macos(
+        self, monkeypatch: pytest.MonkeyPatch, tmp_path
+    ) -> None:
+        """A zbar outside the default search path is found on macOS."""
+        zbar_library = pytest.importorskip("pyzbar.zbar_library")
+        from wols.qr import scan
+
+        dylib = tmp_path / "libzbar.dylib"
+        dylib.touch()
+        monkeypatch.setattr("sys.platform", "darwin")
+        monkeypatch.setattr(scan, "_MACOS_ZBAR_DIRS", (str(tmp_path),))
+        monkeypatch.setattr(zbar_library, "find_library", lambda name: None)
+
+        scan._patch_zbar_lookup()
+
+        assert zbar_library.find_library("zbar") == str(dylib)
+        assert zbar_library.find_library("iconv") is None
+
+    def test_prefers_default_lookup(
+        self, monkeypatch: pytest.MonkeyPatch, tmp_path
+    ) -> None:
+        """The fallback is only used when the default lookup finds nothing."""
+        zbar_library = pytest.importorskip("pyzbar.zbar_library")
+        from wols.qr import scan
+
+        (tmp_path / "libzbar.dylib").touch()
+        monkeypatch.setattr("sys.platform", "darwin")
+        monkeypatch.setattr(scan, "_MACOS_ZBAR_DIRS", (str(tmp_path),))
+        monkeypatch.setattr(
+            zbar_library, "find_library", lambda name: "/usr/lib/libzbar.dylib"
+        )
+
+        scan._patch_zbar_lookup()
+
+        assert zbar_library.find_library("zbar") == "/usr/lib/libzbar.dylib"
+
+    def test_no_patch_off_macos(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        """Other platforms keep pyzbar's lookup unchanged."""
+        zbar_library = pytest.importorskip("pyzbar.zbar_library")
+        from wols.qr import scan
+
+        def original(name: str) -> None:
+            return None
+
+        monkeypatch.setattr("sys.platform", "linux")
+        monkeypatch.setattr(zbar_library, "find_library", original)
+
+        scan._patch_zbar_lookup()
+
+        assert zbar_library.find_library is original

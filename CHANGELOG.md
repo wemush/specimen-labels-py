@@ -7,6 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.5.1] - 2026-11-28
+
+Fixes `wols scan` and `scan_qr()` on macOS. Labels are still written as
+WOLS `1.5.0`; only the package version changes.
+
+### Fixed
+
+- **`scan_qr()` finds a Homebrew or MacPorts zbar on macOS.** pyzbar looks
+  for zbar with `ctypes.util.find_library`, which on macOS does not search
+  `/opt/homebrew/lib` (Homebrew on Apple Silicon) or `/opt/local/lib`
+  (MacPorts), so scanning failed unless `DYLD_LIBRARY_PATH` was set. When
+  that lookup finds nothing, wols now checks those directories and
+  `/usr/local/lib`.
+- **A missing zbar library is reported as such.** `scan_qr()` used to say
+  the QR module was not installed, and suggest `pip install wols[qr]`, even
+  when the `qr` extra was installed and only the zbar system library was
+  missing. It now names zbar and how to install it.
+
+### Changed
+
+- The CLI demo (`demo/demo.gif`) is re-rendered from the 1.5.0 tape, and
+  the compact-URL label it generates (`demo/compact.png`) is committed
+  next to `demo/label.png`.
+
 ## [1.5.0] - 2026-11-28
 
 Final release implementing WOLS 1.5.0, which has no normative changes from
