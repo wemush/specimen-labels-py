@@ -43,7 +43,7 @@ def _patch_zbar_lookup() -> None:
                 return str(candidate)
         return None
 
-    find_library._wols_patched = True  # type: ignore[attr-defined]
+    setattr(find_library, "_wols_patched", True)  # noqa: B010
     zbar_library.find_library = find_library
 
 
