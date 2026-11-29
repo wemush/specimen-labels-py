@@ -12,6 +12,41 @@ if TYPE_CHECKING:
     from wols.models.specimen import Specimen, SpecimenRef
 
 
+# Package-manager library directories that macOS's ctypes.util.find_library
+# does not search (it only checks DYLD_* paths, ~/lib, /usr/local/lib, /usr/lib).
+_MACOS_ZBAR_DIRS = ("/opt/homebrew/lib", "/usr/local/lib", "/opt/local/lib")
+
+
+def _patch_zbar_lookup() -> None:
+    """Let pyzbar find a Homebrew/MacPorts zbar on macOS without DYLD_LIBRARY_PATH."""
+    import sys
+
+    if sys.platform != "darwin":
+        return
+
+    try:
+        from pyzbar import zbar_library  # type: ignore[import-untyped]
+    except ImportError:
+        return
+
+    original = zbar_library.find_library
+    if getattr(original, "_wols_patched", False):
+        return
+
+    def find_library(name: str) -> str | None:
+        found: str | None = original(name)
+        if found or name != "zbar":
+            return found
+        for directory in _MACOS_ZBAR_DIRS:
+            candidate = Path(directory) / "libzbar.dylib"
+            if candidate.exists():
+                return str(candidate)
+        return None
+
+    find_library._wols_patched = True  # type: ignore[attr-defined]
+    zbar_library.find_library = find_library
+
+
 def scan_qr(
     image: bytes | str | Path,
 ) -> Specimen | SpecimenRef:
@@ -34,12 +69,28 @@ def scan_qr(
         >>> else:
         ...     print(f"Reference: {result.id}")
     """
-    try:
-        from PIL import Image
-        from pyzbar import pyzbar  # type: ignore[import-untyped]
-    except ImportError as e:
+    import importlib.util
+
+    if (
+        importlib.util.find_spec("PIL") is None
+        or importlib.util.find_spec("pyzbar") is None
+    ):
         raise ImportError(
             "QR scanning module not installed. Install with: pip install wols\\[qr]"
+        )
+
+    from PIL import Image
+
+    _patch_zbar_lookup()
+
+    try:
+        from pyzbar import pyzbar  # type: ignore[import-untyped,unused-ignore]
+    except ImportError as e:
+        # pyzbar is installed but cannot load the native zbar shared library.
+        raise ImportError(
+            "QR scanning needs the zbar system library, which pyzbar could not "
+            "find. Install it (macOS: brew install zbar; Debian/Ubuntu: "
+            "apt install libzbar0)."
         ) from e
 
     # Load image

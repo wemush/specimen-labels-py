@@ -60,6 +60,10 @@ uv add "wols[all]"
 
 - Python 3.12 or later
 - No required dependencies for core module
+- QR scanning (`scan_qr()`, `wols scan`) also needs the
+  [zbar](https://github.com/mchehab/zbar) system library, which pip can't
+  install: `brew install zbar` on macOS, `apt install libzbar0` on
+  Debian/Ubuntu. Generating QR codes doesn't need it.
 
 ### Container Image
 
